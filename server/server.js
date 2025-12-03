@@ -41,14 +41,35 @@ app.post('/api/identify', upload.single('audio'), async (req, res) => {
         });
 
         console.log('Detected Language:', transcription.language);
+        console.log('Transcribed Text:', transcription.text);
 
         // Clean up the file
         fs.unlinkSync(newPath);
 
+        // Step 2: Translate and get Metadata using GPT-4o-mini
+        const completion = await openai.chat.completions.create({
+            model: "gpt-4o-mini",
+            messages: [
+                {
+                    role: "system",
+                    content: "You are a helpful translator. You will receive a text and a language code. Your task is to: 1. Translate the text to English. 2. Provide the name of the original language in English. 3. Provide the name of the original language in its native script (Native Name). Return JSON only: { \"english_translation\": \"...\", \"language_english\": \"...\", \"language_native\": \"...\" }"
+                },
+                {
+                    role: "user",
+                    content: `Text: "${transcription.text}"\nLanguage Code: "${transcription.language}"`
+                }
+            ],
+            response_format: { type: "json_object" }
+        });
+
+        const translationData = JSON.parse(completion.choices[0].message.content);
+
         res.json({
-            language: transcription.language, // e.g., "french"
-            confidence: 0.95, // Whisper doesn't always give confidence per language, so we mock high confidence or extract from segments if needed.
-            text: transcription.text
+            language: translationData.language_english, // e.g., "French"
+            language_native: translationData.language_native, // e.g., "Français"
+            text: transcription.text, // Original text
+            translation: translationData.english_translation, // English translation
+            confidence: 0.95
         });
 
     } catch (error) {

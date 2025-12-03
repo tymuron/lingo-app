@@ -92,8 +92,15 @@ async function handleAudioStop() {
     formData.append('audio', audioBlob);
 
     try {
-        // Attempt to send to backend (relative path works for both local and prod)
-        const response = await fetch('/api/identify', {
+        // In production/mobile, this should point to your deployed backend (e.g., Render URL)
+        // For local testing on device, use your computer's IP (e.g., http://192.168.1.5:3000)
+        const API_URL = window.location.hostname === 'localhost' || window.location.protocol === 'file:'
+            ? 'http://YOUR_BACKEND_URL_HERE' // Placeholder for user to fill
+            : ''; // Relative path for web deployment
+
+        const endpoint = API_URL ? `${API_URL}/api/identify` : '/api/identify';
+
+        const response = await fetch(endpoint, {
             method: 'POST',
             body: formData
         });
@@ -120,16 +127,20 @@ function showResult(realData) {
 
     if (realData && realData.language) {
         // Format real data
-        const langName = capitalize(realData.language);
         result = {
-            name: langName,
-            native: "Detected", // OpenAI doesn't give native name easily, keeping generic or mapping it would be better but this is simple
-            sample: realData.text || "Audio processed successfully."
+            name: realData.language, // e.g. "French"
+            native: realData.language_native, // e.g. "Français"
+            sample: realData.text || "Audio processed successfully.",
+            translation: realData.translation || "Translation unavailable."
         };
         confidence = 99; // Whisper is usually very high
     } else {
         // Use Mock Data
-        result = LANGUAGES[Math.floor(Math.random() * LANGUAGES.length)];
+        const mock = LANGUAGES[Math.floor(Math.random() * LANGUAGES.length)];
+        result = {
+            ...mock,
+            translation: "This is a simulated translation."
+        };
         confidence = 85 + Math.floor(Math.random() * 14);
     }
 
@@ -137,6 +148,12 @@ function showResult(realData) {
     langNameEl.textContent = result.name;
     langNativeEl.textContent = result.native;
     sampleTextEl.textContent = `"${result.sample}"`;
+
+    const translationEl = document.getElementById('translation-text');
+    if (translationEl) {
+        translationEl.textContent = `"${result.translation}"`;
+    }
+
     confidenceEl.textContent = `${confidence}% Confidence`;
 
     // Switch Views
