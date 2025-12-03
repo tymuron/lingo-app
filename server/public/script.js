@@ -95,7 +95,7 @@ async function handleAudioStop() {
         // In production/mobile, this should point to your deployed backend (e.g., Render URL)
         // For local testing on device, use your computer's IP (e.g., http://192.168.1.5:3000)
         const API_URL = window.location.hostname === 'localhost' || window.location.protocol === 'file:'
-            ? 'http://YOUR_BACKEND_URL_HERE' // Placeholder for user to fill
+            ? 'https://lingo-app-37g4.onrender.com' // Deployed Backend
             : ''; // Relative path for web deployment
 
         const endpoint = API_URL ? `${API_URL}/api/identify` : '/api/identify';
