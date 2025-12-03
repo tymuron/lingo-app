@@ -71,11 +71,12 @@ async function startListening() {
         }, 4000);
 
     } catch (err) {
-        console.warn("Microphone access denied or not supported. Using simulation.", err);
+        console.error("Microphone Error:", err);
+        alert("Microphone access denied: " + err.message);
         // Fallback to pure simulation
         setTimeout(() => {
             stopListeningUI();
-            showResult(null); // null triggers mock
+            // showResult(null); // Disable mock fallback for debugging
         }, 4000);
     }
 }
@@ -105,14 +106,18 @@ async function handleAudioStop() {
             body: formData
         });
 
-        if (!response.ok) throw new Error('Server error');
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.error || 'Server error');
+        }
 
         const data = await response.json();
         showResult(data); // Show real result
 
     } catch (err) {
-        console.log("Backend unreachable, using simulation fallback.");
-        showResult(null); // Show mock result
+        console.error("Backend Error:", err);
+        alert("Error connecting to server: " + err.message);
+        // showResult(null); // Disable mock fallback for debugging
     }
 
     // Stop all tracks to release mic

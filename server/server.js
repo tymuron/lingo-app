@@ -9,6 +9,11 @@ const app = express();
 const upload = multer({ dest: 'uploads/' });
 const port = process.env.PORT || 3000; // Use Render's port or 3000 locally
 
+// Ensure uploads directory exists
+if (!fs.existsSync('uploads')) {
+    fs.mkdirSync('uploads');
+}
+
 // Enable CORS
 app.use(cors());
 
